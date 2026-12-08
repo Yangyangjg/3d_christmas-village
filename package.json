@@ -1,0 +1,17 @@
+{
+  "name": "christmas-village-3d",
+  "version": "1.0.0",
+  "description": "Interactive 3D European Christmas Village & procedural tree in Three.js + custom GLSL, with custom AI 3D (.glb) Santa gift drops, photo wall, and 10 hidden easter eggs.",
+  "type": "module",
+  "scripts": {
+    "build": "esbuild src/main.js --bundle --format=iife --minify --loader:.jpg=dataurl --loader:.mp3=dataurl --outfile=dist/app.js",
+    "dev": "esbuild src/main.js --bundle --format=iife --loader:.jpg=dataurl --loader:.mp3=dataurl --outfile=dist/app.js --watch"
+  },
+  "dependencies": {
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  },
+  "license": "MIT"
+}
