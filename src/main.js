@@ -83,7 +83,7 @@ const deco = buildDeco(scene, textures);
 const ledSys = createLedSystem();
 const arch = buildArchitecture(scene, textures, ledSys);
 const props = buildProps(scene, ledSys);
-const cardsSys = buildCards(scene, textures);
+const cardsSys = buildCards(scene, textures, PURE || params.has('manual'));
 const fx = buildFx(scene, textures);
 const easter = buildEasterEggs(scene);
 const audio = createAudioSystem(PURE || params.has('manual'));
@@ -377,7 +377,18 @@ const actions = {
   theme() { actions.setTheme(themeIdx + 1); },
   upload() { $('file').click(); },
   toggleUi() { document.body.classList.toggle('clean'); },
-  focusCard(i) { const c = cardsSys.cards[i]; if (!c) return; focused = c; c.flipped = false; document.body.classList.add('focus'); fx.sparkle(c.g.position, cur.spark, 130, 2.8); audio.cue.cardFocus(); },
+  focusCard(i) { const idx = ((i % cardsSys.cards.length) + cardsSys.cards.length) % cardsSys.cards.length; const c = cardsSys.cards[idx]; if (!c) return; focused = c; c.flipped = false; document.body.classList.add('focus'); fx.sparkle(c.g.position, cur.spark, 130, 2.8); audio.cue.cardFocus(); },
+  stepCard(delta) { if (!focused) return; actions.focusCard(focused.i + delta); },
+  openCardEditor() {
+    if (!focused) return;
+    const dlg = $('cardDialog'); if (!dlg) return;
+    if ($('cardDlgTitle')) $('cardDlgTitle').textContent = `💌 编辑第 ${focused.i + 1} 张卡片`;
+    if ($('cardBlessInput')) $('cardBlessInput').value = focused.blessing || '';
+    if ($('cardSigInput')) $('cardSigInput').value = focused.signature ?? '';
+    if ($('cardPhotoCaption')) $('cardPhotoCaption').value = focused.photoCaption || '';
+    if ($('applyAllSig')) $('applyAllSig').checked = false;
+    dlg.showModal();
+  },
   flip() { if (focused) { focused.flipped = !focused.flipped; audio.cue.cardFlip(); discover('card'); } },
   unfocus() { focused = null; document.body.classList.remove('focus'); },
   orbPulse() { tree.triggerPulse(); fx.sparkle(deco.orbGroup.position, cur.spark, 240, 4.5); fx.sparkle(deco.orbGroup.position, cur.accent, 140, 3.8); S.ledBoost = 1.0; audio.cue.orb(); },
@@ -386,10 +397,47 @@ $('go')?.addEventListener('click', () => actions.light());
 $('toggleUi')?.addEventListener('click', () => actions.toggleUi());
 $('guideBtn')?.addEventListener('click', () => actions.guide());
 $('flipBtn')?.addEventListener('click', () => actions.flip());
-$('editBless')?.addEventListener('click', () => {
+$('prevCardBtn')?.addEventListener('click', () => actions.stepCard(-1));
+$('nextCardBtn')?.addEventListener('click', () => actions.stepCard(1));
+$('closeFocusBtn')?.addEventListener('click', () => actions.unfocus());
+$('editBless')?.addEventListener('click', () => actions.openCardEditor());
+$('replaceCardPhotoBtn')?.addEventListener('click', () => $('singleCardFile')?.click());
+$('singleCardFile')?.addEventListener('change', (e) => {
+  const f = e.target.files?.[0]; e.target.value = '';
+  if (!f || !focused) return;
+  const im = new Image();
+  im.onload = () => {
+    const cap = $('cardPhotoCaption')?.value || '';
+    cardsSys.setCardPhoto(focused, im, cap, true);
+    focused.flipped = false;
+    showToast(`📷 已更新第 ${focused.i + 1} 张卡片正面照片（已本地保存）`);
+  };
+  im.src = URL.createObjectURL(f);
+});
+$('saveCardBtn')?.addEventListener('click', () => {
   if (!focused) return;
-  const txt = prompt('写下这张卡片背面的圣诞祝福（用 / 换行）：', '愿你的冬天，/有光，有暖，/万事胜意。');
-  if (txt && txt.trim()) { cardsSys.setBlessing(focused, txt.trim().replace(/\//g, '\n')); focused.flipped = true; discover('card'); }
+  const txt = ($('cardBlessInput')?.value || '').trim();
+  const sig = $('cardSigInput')?.value ?? '';
+  const cap = $('cardPhotoCaption')?.value ?? '';
+  if (txt) cardsSys.setBlessing(focused, txt, sig, true);
+  if ($('applyAllSig')?.checked) cardsSys.setAllSignatures(sig);
+  if (focused.photoDataUrl && cap !== focused.photoCaption) {
+    const im = new Image();
+    im.onload = () => cardsSys.setCardPhoto(focused, im, cap, true);
+    im.src = focused.photoDataUrl;
+  }
+  focused.flipped = true;
+  discover('card');
+  $('cardDialog')?.close();
+  showToast(`✦ 第 ${focused.i + 1} 张卡片已保存（刷新不丢失）`);
+});
+$('resetCardBtn')?.addEventListener('click', () => {
+  if (!focused) return;
+  cardsSys.resetCard(focused);
+  if ($('cardBlessInput')) $('cardBlessInput').value = focused.blessing || '';
+  if ($('cardSigInput')) $('cardSigInput').value = focused.signature || '';
+  if ($('cardPhotoCaption')) $('cardPhotoCaption').value = '';
+  showToast(`已恢复第 ${focused.i + 1} 张卡片默认图文`);
 });
 $('bar')?.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; const a = b.dataset.act; if (a === 'firework') actions.volley(); else if (actions[a]) actions[a](); lastInteract = S.time; });
 
@@ -475,6 +523,8 @@ window.addEventListener('keydown', (e) => {
   else if (k === 'u') actions.upload(); else if (k === 'p') actions.snap(); else if (k === 'r') actions.replay(); else if (k === 'v') actions.toggleUi();
   else if (k === 'm') actions.music(); else if (k === 'n') actions.sfx(); else if (k === '0') actions.resetCam();
   else if (k === '?' || (e.key === '/' && e.shiftKey)) actions.guide();
+  else if (k === 'arrowleft' && focused) actions.stepCard(-1);
+  else if (k === 'arrowright' && focused) actions.stepCard(1);
   else if (k === 'escape') actions.unfocus(); else if (k === 'enter' && S.intro < 0) actions.light();
   lastInteract = S.time;
 });

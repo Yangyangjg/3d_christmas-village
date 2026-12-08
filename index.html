@@ -124,6 +124,11 @@
   .egg-hint { font-size: 11px; color: rgba(246, 234, 210, 0.68); margin-top: 2px; }
   .kbd-row { display: flex; flex-wrap: wrap; gap: 6px; font-size: 11px; color: rgba(246, 234, 210, 0.72); border-top: 1px solid rgba(255,220,160,0.12); padding-top: 10px; }
   .kbd-row kbd { background: rgba(255,255,255,0.09); border: 1px solid rgba(255,220,160,0.2); border-radius: 5px; padding: 1px 5px; font-family: ui-monospace, monospace; color: var(--gold); }
+  .field { display: flex; flex-direction: column; gap: 6px; }
+  .field label { font-size: 12px; color: var(--gold); font-weight: 600; }
+  .field textarea, .field input[type=text] { width: 100%; box-sizing: border-box; padding: 10px 12px; border-radius: 12px; border: 1px solid rgba(255, 220, 160, 0.24);
+    background: rgba(0, 0, 0, 0.34); color: #fff6e6; font-family: inherit; font-size: 13.5px; line-height: 1.55; outline: none; resize: vertical; }
+  .field textarea:focus, .field input[type=text]:focus { border-color: rgba(232, 194, 122, 0.78); box-shadow: 0 0 0 2px rgba(232, 194, 122, 0.16); }
 </style>
 </head>
 <body class="pre">
@@ -154,8 +159,11 @@
   <button type="button" data-act="replay" title="重新点亮 (R)"><i>↻</i>重播</button>
 </div>
 <div class="ui" id="focusBar">
-  <button type="button" id="editBless">✎ 改祝福语</button>
+  <button type="button" id="prevCardBtn" title="上一张 (←)">◀</button>
   <button type="button" id="flipBtn">↻ 翻面</button>
+  <button type="button" id="editBless">✎ 编辑照片与祝福</button>
+  <button type="button" id="nextCardBtn" title="下一张 (→)">▶</button>
+  <button type="button" id="closeFocusBtn" title="收起 (Esc)">✕</button>
 </div>
 <div id="dropzone"><div>拖入 <b>.glb / .gltf</b> 3D 模型 → 加入圣诞老人空投礼物<br>拖入 <b>照片</b> → 挂上照片墙 · 拖入 <b>.mp3 / .m4a</b> → 切换配乐</div></div>
 <div id="fade"></div>
@@ -227,7 +235,39 @@
   </div>
 </dialog>
 
+<!-- Card Photo & Blessing Editor Dialog -->
+<dialog id="cardDialog" class="sheet" closedby="any" aria-labelledby="cardDlgTitle">
+  <div class="dlg-head">
+    <h1 id="cardDlgTitle">💌 编辑第 1 张卡片</h1>
+    <form method="dialog"><button type="submit" class="dlg-close" aria-label="关闭">✕</button></form>
+  </div>
+  <div class="dlg-body">
+    <div class="row-actions">
+      <button type="button" class="btn-pill" id="replaceCardPhotoBtn">📷 替换这张卡片的正面照片</button>
+      <button type="button" class="btn-pill ghost" id="resetCardBtn">↺ 恢复这张默认</button>
+    </div>
+    <div class="field">
+      <label for="cardPhotoCaption">拍立得正面下方小字（可选，换照片后生效）</label>
+      <input type="text" id="cardPhotoCaption" placeholder="例如：2026.12.25 · 平安夜">
+    </div>
+    <div class="field">
+      <label for="cardBlessInput">卡片背面祝福语（直接按回车换行，楷体排版）</label>
+      <textarea id="cardBlessInput" rows="4" autofocus placeholder="写下想对 Ta 说的话…"></textarea>
+    </div>
+    <div class="field">
+      <label for="cardSigInput">背面底部落款（留空则隐藏）</label>
+      <input type="text" id="cardSigInput" placeholder="例如：— 给你 · 2026">
+    </div>
+    <div class="row-actions">
+      <label class="check-line"><input type="checkbox" id="applyAllSig"> 同步此落款到全部卡片</label>
+      <button type="button" class="btn-pill accent" id="saveCardBtn">✦ 保存并翻面查看</button>
+    </div>
+    <div style="font-size:11.5px;color:rgba(246,234,210,0.6);">修改会自动保存在当前浏览器本地，刷新网页也不会丢失。</div>
+  </div>
+</dialog>
+
 <input type="file" id="file" accept="image/*" multiple>
+<input type="file" id="singleCardFile" accept="image/*">
 <input type="file" id="giftFile" accept=".glb,.gltf,image/*" multiple>
 <input type="file" id="musicFile" accept="audio/*,.mp3,.m4a,.wav,.ogg">
 <script>if (new URLSearchParams(location.search).has('pure')) document.body.classList.add('pure');</script>
