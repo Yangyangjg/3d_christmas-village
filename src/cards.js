@@ -4,29 +4,30 @@
 import * as THREE from 'three';
 import { GOLDEN, mulberry32, treeRadius, smooth, damp, I } from './util.js';
 import { heartJS } from './deco.js';
+import { WISHES } from './wishes.js';
 
 const W = 600, Hc = 810;
 const DEFAULT_SIG = '— christmas.js';
 const CARD_DB = 'xmas-village-cards-v1';
 const CARD_STORE = 'cards';
 
-export const BLESSINGS = [
-  '愿你的冬天，\n有光，有暖，\n有人等你回家。',
-  '圣诞的烟火很美，\n但我最想看的，\n是你笑起来的样子。',
-  '把这一年的好运，\n都挂在这棵树上，\n送给你。',
-  '愿你所求皆如愿，\n所行化坦途。',
-  '雪落下的声音，\n是我在说：\n想你了。',
-  '平安喜乐，\n万事胜意。',
-  '愿新的一年，\n眼里有光，\n心中有爱。',
-  '谢谢你，\n出现在我的\n这一年里。',
-  '愿你被这个世界\n温柔以待。',
+// Older photo and signature edits also saved a copy of the then-current default wish.
+const LEGACY_DEFAULT_WISHES = [
+  '\u613f\u4f60\u7684\u51ac\u5929\uff0c\n\u6709\u5149\uff0c\u6709\u6696\uff0c\n\u6709\u4eba\u7b49\u4f60\u56de\u5bb6\u3002',
+  '\u5723\u8bde\u7684\u70df\u706b\u5f88\u7f8e\uff0c\n\u4f46\u6211\u6700\u60f3\u770b\u7684\uff0c\n\u662f\u4f60\u7b11\u8d77\u6765\u7684\u6837\u5b50\u3002',
+  '\u628a\u8fd9\u4e00\u5e74\u7684\u597d\u8fd0\uff0c\n\u90fd\u6302\u5728\u8fd9\u68f5\u6811\u4e0a\uff0c\n\u9001\u7ed9\u4f60\u3002',
+  '\u613f\u4f60\u6240\u6c42\u7686\u5982\u613f\uff0c\n\u6240\u884c\u5316\u5766\u9014\u3002',
+  '\u96ea\u843d\u4e0b\u7684\u58f0\u97f3\uff0c\n\u662f\u6211\u5728\u8bf4\uff1a\n\u60f3\u4f60\u4e86\u3002',
+  '\u5e73\u5b89\u559c\u4e50\uff0c\n\u4e07\u4e8b\u80dc\u610f\u3002',
+  '\u613f\u65b0\u7684\u4e00\u5e74\uff0c\n\u773c\u91cc\u6709\u5149\uff0c\n\u5fc3\u4e2d\u6709\u7231\u3002',
+  '\u8c22\u8c22\u4f60\uff0c\n\u51fa\u73b0\u5728\u6211\u7684\n\u8fd9\u4e00\u5e74\u91cc\u3002',
+  '\u613f\u4f60\u88ab\u8fd9\u4e2a\u4e16\u754c\n\u6e29\u67d4\u4ee5\u5f85\u3002',
   'Merry Christmas\n& Happy New Year!',
 ];
 const CARD_CAPTIONS = ['Winter Cottage', 'Northern Lights', 'Christmas Market', 'Fireside Warmth', 'Crystal Snowglobe', 'Midnight Sleigh'];
 const SCRIPT = '"Savoye LET", "Snell Roundhand", cursive';
 const SERIF = '"Didot", "Bodoni 72", serif';
-const SONG = '"Songti SC", "STSong", serif';
-const KAI = '"Kaiti SC", "STKaiti", "Songti SC", serif';
+const TEXT_SERIF = 'Georgia, "Times New Roman", serif';
 
 function openCardDB() {
   return new Promise((resolve) => {
@@ -125,8 +126,8 @@ function drawClassicFront(i) {
   switch (i) {
     case 6: grad([[0, '#b3141c'], [1, '#3d0508']]); g.fillStyle = '#e8c27a'; star5(g, W / 2, 210, 70); centerText(g, 'Merry', 420, `110px ${SCRIPT}`, '#f3d9a4', 12); centerText(g, 'Christmas', 520, `110px ${SCRIPT}`, '#f3d9a4', 12); centerText(g, '2 0 2 6', 650, `28px ${SERIF}`, '#e8c27a'); frame(g); break;
     case 7: g.fillStyle = '#f5f0e6'; g.fillRect(0, 0, W, Hc); g.fillStyle = '#141722'; g.fillRect(48, 48, W - 96, 560); g.setLineDash([14, 10]); g.strokeStyle = '#d8b26a'; g.lineWidth = 3; g.strokeRect(78, 78, W - 156, 500); g.setLineDash([]);
-      centerText(g, '把你的照片挂在这里', 295, `38px ${SONG}`, '#f3d9a4'); centerText(g, '点击底部「照片」或直接拖入', 368, `24px ${SONG}`, 'rgba(243,217,164,0.76)'); centerText(g, 'Merry Christmas', 702, `62px ${SCRIPT}`, '#7d0f17'); break;
-    case 8: grad([[0, '#14563a'], [1, '#04180f']]); g.fillStyle = '#e8c27a'; for (let r = 0; r < 12; r++) for (let k = 0; k <= r; k++) { g.beginPath(); g.arc(W / 2 + (k - r / 2) * 26, 150 + r * 30, 6 + rnd() * 3, 0, 6.28); g.fill(); } star5(g, W / 2, 120, 26); centerText(g, '圣诞快乐', 600, `86px ${SONG}`, '#f3d9a4', 10); frame(g); break;
+      centerText(g, 'Hang Your Photos Here', 295, `36px ${TEXT_SERIF}`, '#f3d9a4'); centerText(g, 'Tap Photos or drop them here', 368, `24px ${TEXT_SERIF}`, 'rgba(243,217,164,0.76)'); centerText(g, 'Merry Christmas', 702, `62px ${SCRIPT}`, '#7d0f17'); break;
+    case 8: grad([[0, '#14563a'], [1, '#04180f']]); g.fillStyle = '#e8c27a'; for (let r = 0; r < 12; r++) for (let k = 0; k <= r; k++) { g.beginPath(); g.arc(W / 2 + (k - r / 2) * 26, 150 + r * 30, 6 + rnd() * 3, 0, 6.28); g.fill(); } star5(g, W / 2, 120, 26); centerText(g, 'Merry Christmas', 600, `54px ${TEXT_SERIF}`, '#f3d9a4', 2); frame(g); break;
     default: grad([[0, '#1a1a1a'], [1, '#000000']]); g.fillStyle = '#d8b26a'; for (let k = 0; k < 30; k++) { g.globalAlpha = 0.3 + rnd() * 0.7; star5(g, rnd() * W, rnd() * Hc, 3 + rnd() * 9); } g.globalAlpha = 1; centerText(g, 'Noël', 400, `160px ${SERIF}`, '#e8c27a', 18); centerText(g, 'CHRISTMAS · MMXXVI', 540, `22px ${SERIF}`, '#d8b26a'); frame(g); break;
   }
   return c;
@@ -138,15 +139,34 @@ function drawBack(text, signature = DEFAULT_SIG) {
   g.strokeStyle = '#9e7224'; g.lineWidth = 4; g.strokeRect(30, 30, W - 60, Hc - 60);
   g.strokeStyle = 'rgba(158,114,36,0.4)'; g.lineWidth = 1.5; g.strokeRect(44, 44, W - 88, Hc - 88);
   g.fillStyle = '#9c1219'; star5(g, W / 2, 115, 24);
-  const lines = String(text || '').split('\n').filter((_, idx, arr) => arr.length <= 7 || idx < 7);
-  const maxLen = Math.max(1, ...lines.map((l) => l.length));
-  const fontSize = lines.length >= 6 || maxLen >= 13 ? 38 : lines.length >= 5 || maxLen >= 11 ? 43 : 50;
-  const lineGap = Math.round(fontSize * 1.68);
-  g.font = `bold ${fontSize}px ${KAI}`; g.fillStyle = '#2a180d'; g.textAlign = 'center'; g.textBaseline = 'middle';
-  lines.forEach((l, k) => g.fillText(l, W / 2, 345 + (k - (lines.length - 1) / 2) * lineGap));
+  const maxWidth = W - 144;
+  const maxHeight = 450;
+  let lines, lineGap;
+  for (let fontSize = 56; fontSize >= 16; fontSize -= 2) {
+    g.font = `bold ${fontSize}px ${TEXT_SERIF}`;
+    lines = text.split('\n').flatMap((paragraph) => {
+      const wrapped = [];
+      let line = '';
+      for (const word of paragraph.trim().split(/\s+/)) {
+        const next = line ? `${line} ${word}` : word;
+        if (line && g.measureText(next).width > maxWidth) {
+          wrapped.push(line);
+          line = word;
+        } else {
+          line = next;
+        }
+      }
+      return [...wrapped, line];
+    });
+    lineGap = Math.round(fontSize * 1.28);
+    if (lines.length * lineGap <= maxHeight) break;
+  }
+  g.fillStyle = '#2a180d'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  lineGap = Math.min(lineGap, maxHeight / lines.length);
+  lines.forEach((line, i) => g.fillText(line, W / 2, 385 + (i - (lines.length - 1) / 2) * lineGap, maxWidth));
   g.font = `56px ${SCRIPT}`; g.fillStyle = '#7d0f17'; g.fillText('Merry Christmas', W / 2, Hc - 148);
   if (signature && signature.trim()) {
-    g.font = `22px ${KAI}`; g.fillStyle = 'rgba(42,24,13,0.68)'; g.fillText(signature.trim(), W / 2, Hc - 85);
+    g.font = `22px ${TEXT_SERIF}`; g.fillStyle = 'rgba(42,24,13,0.68)'; g.fillText(signature.trim(), W / 2, Hc - 85);
   }
   return c;
 }
@@ -160,7 +180,7 @@ function drawPhoto(img, idx, caption) {
   g.save(); g.beginPath(); g.rect(bx, by, bw, bh); g.clip(); g.drawImage(img, bx + (bw - iw) / 2, by + (bh - ih) / 2, iw, ih); g.restore();
   g.font = `60px ${SCRIPT}`; g.fillStyle = '#7d0f17'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('Merry Christmas', W / 2, 700);
   const sub = caption && caption.trim() ? caption.trim() : `No.${String(idx + 1).padStart(2, '0')} · 2026.12.25`;
-  g.font = `21px ${KAI}`; g.fillStyle = 'rgba(58,42,26,0.62)'; g.fillText(sub, W / 2, 765);
+  g.font = `21px ${TEXT_SERIF}`; g.fillStyle = 'rgba(58,42,26,0.62)'; g.fillText(sub, W / 2, 765);
   return c;
 }
 
@@ -194,7 +214,7 @@ export function buildCards(scene, textures, disablePersist = false) {
   }
 
   function makeCard(i, frontCanvas) {
-    const defaultBlessing = BLESSINGS[i % BLESSINGS.length];
+    const defaultBlessing = WISHES[i % WISHES.length];
     const front = new THREE.CanvasTexture(frontCanvas); front.colorSpace = THREE.SRGBColorSpace; front.anisotropy = 8;
     const back = new THREE.CanvasTexture(drawBack(defaultBlessing, DEFAULT_SIG)); back.colorSpace = THREE.SRGBColorSpace; back.anisotropy = 8;
     const g = new THREE.Group();
@@ -225,7 +245,9 @@ export function buildCards(scene, textures, disablePersist = false) {
     if (disablePersist) return;
     dbSaveCard({
       i: card.i,
-      blessing: card.blessing,
+      // Keep the default implicit so future updates reach cards with only a custom photo or signature.
+      blessing: card.blessing === WISHES[card.i % WISHES.length] ? null : card.blessing,
+      wishVersion: 1,
       signature: card.signature,
       photoDataUrl: card.photoDataUrl,
       photoCaption: card.photoCaption,
@@ -253,7 +275,7 @@ export function buildCards(scene, textures, disablePersist = false) {
   }
 
   function resetCard(card) {
-    card.blessing = BLESSINGS[card.i % BLESSINGS.length];
+    card.blessing = WISHES[card.i % WISHES.length];
     card.signature = DEFAULT_SIG;
     card.photoDataUrl = null;
     card.photoCaption = '';
@@ -283,9 +305,9 @@ export function buildCards(scene, textures, disablePersist = false) {
       while (rec.i >= cards.length && cards.length < 24) makeCard(cards.length, defaultFrontCanvas(cards.length));
       const card = cards[rec.i];
       if (!card) continue;
-      if (typeof rec.blessing === 'string') {
-        setBlessing(card, rec.blessing, typeof rec.signature === 'string' ? rec.signature : DEFAULT_SIG, false);
-      }
+      const legacyDefault = !rec.wishVersion && rec.blessing === LEGACY_DEFAULT_WISHES[rec.i % LEGACY_DEFAULT_WISHES.length];
+      const wish = typeof rec.blessing === 'string' && !legacyDefault ? rec.blessing : card.blessing;
+      setBlessing(card, wish, typeof rec.signature === 'string' ? rec.signature : DEFAULT_SIG, false);
       if (rec.photoDataUrl) {
         card.photoDataUrl = rec.photoDataUrl;
         card.photoCaption = rec.photoCaption || '';
@@ -320,7 +342,8 @@ export function buildCards(scene, textures, disablePersist = false) {
         camera.getWorldDirection(fwd);
         tgtP.copy(camera.position).addScaledVector(fwd, 4.0);
         tgtQ.copy(camera.quaternion);
-        sc = 2.0 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2) * 4.0 * 0.72 / 1.35;
+        const viewHeight = 2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2) * 4;
+        sc = viewHeight * Math.min(0.72 / 1.35, camera.aspect * 0.88 / 1.06);
       } else if (S.heart > 0.5) {
         heartJS((k + 0.5) / n, 0.1, 0.5, S, H3);
         tgtP.set(H3[0], H3[1], H3[2]); tgtP.add(new THREE.Vector3(Math.sin(-S.viewRot), 0, Math.cos(-S.viewRot)).multiplyScalar(1.05));
@@ -341,7 +364,7 @@ export function buildCards(scene, textures, disablePersist = false) {
       const lam = focused === c ? 6 : 3.2;
       c.pos.lerp(tgtP, 1 - Math.exp(-lam * dt)); c.quat.slerp(tgtQ, 1 - Math.exp(-lam * dt));
       c.hover = damp(c.hover, c.hovered ? 1 : 0, 10, dt);
-      c.scale = damp(c.scale, sc * appear * (1 + c.hover * 0.22), lam, dt);
+      c.scale = damp(c.scale, sc * appear * (focused === c ? 1 : 1 + c.hover * 0.22), lam, dt);
       c.g.position.copy(c.pos); c.g.quaternion.copy(c.quat); c.g.scale.setScalar(Math.max(0.0001, c.scale));
       c.g.visible = c.scale > 0.01;
       c.edge.material.opacity = 0.28 + c.hover * 0.68 + (focused === c ? 0.3 : 0);

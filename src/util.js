@@ -61,17 +61,17 @@ float safePow(float x, float p) { return pow(max(x, 0.00001), p); }
 
 // High-contrast themes: rich dark sky vs glowing warm gold / crystalline ice / black-gold luxury
 export const THEMES = [
-  { name: '暖金冬夜',
+  { name: 'Golden Glow',
     bulbA: [1.0, 0.62, 0.24], bulbB: [1.0, 0.85, 0.56], accent: [1.0, 0.22, 0.16],
     baubles: [0x9e0e18, 0xe0a944, 0xf2e8d5, 0x6b0b2e], needle: [0.016, 0.072, 0.036],
     aurora: 0.15, sky: [0.002, 0.005, 0.016], spark: [1.0, 0.80, 0.44],
     fireworks: [[1, 0.78, 0.35], [1, 0.26, 0.18], [1, 0.96, 0.82], [0.28, 1, 0.55]] },
-  { name: '极光冰晶',
+  { name: 'Aurora',
     bulbA: [0.58, 0.82, 1.0], bulbB: [0.95, 0.98, 1.0], accent: [0.76, 0.52, 1.0],
     baubles: [0x7eb4f0, 0xeef4ff, 0x3b66c4, 0xb896f2], needle: [0.014, 0.056, 0.070],
     aurora: 1.0, sky: [0.002, 0.008, 0.022], spark: [0.75, 0.90, 1.0],
     fireworks: [[0.55, 0.88, 1], [0.85, 0.55, 1], [1, 1, 1], [0.35, 1, 0.85]] },
-  { name: '黑金奢华',
+  { name: 'Black & Gold',
     bulbA: [1.0, 0.74, 0.32], bulbB: [1.0, 0.92, 0.68], accent: [1.0, 0.55, 0.20],
     baubles: [0xd9a845, 0x16161a, 0xf7ebd0, 0x996d24], needle: [0.008, 0.020, 0.015],
     aurora: 0.0, sky: [0.001, 0.002, 0.004], spark: [1.0, 0.86, 0.50],

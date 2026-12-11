@@ -121,7 +121,7 @@ export function createCustomGiftStore(onChange) {
       // Quick validation for GLB before saving so broken files report cleanly
       if (isGlb) {
         await new Promise((resolve, reject) => {
-          loader.parse(buffer.slice(0), '', () => resolve(), (err) => reject(err || new Error('GLB 解析失败')));
+          loader.parse(buffer.slice(0), '', () => resolve(), (err) => reject(err || new Error('Could not read the GLB file')));
         });
       }
       items.push(item);
@@ -152,14 +152,14 @@ export function createCustomGiftStore(onChange) {
   }
 
   function pickNext(specificId = null) {
-    if (specificId === '__rose__') return { id: '__rose__', kind: 'rose', name: '香槟水晶永生玫瑰' };
+    if (specificId === '__rose__') return { id: '__rose__', kind: 'rose', name: 'Champagne Crystal Rose' };
     if (specificId) {
       const found = items.find((it) => it.id === specificId);
       if (found) return found;
     }
     const pool = [...items];
     if (includeDefaultRose || pool.length === 0) {
-      pool.push({ id: '__rose__', kind: 'rose', name: '香槟水晶永生玫瑰' });
+      pool.push({ id: '__rose__', kind: 'rose', name: 'Champagne Crystal Rose' });
     }
     const chosen = pool[cursor % pool.length];
     cursor = (cursor + 1) % pool.length;
@@ -172,7 +172,7 @@ export function createCustomGiftStore(onChange) {
       return Promise.resolve({
         g: rose.g,
         isRose: true,
-        label: '香槟水晶永生玫瑰',
+        label: 'Champagne Crystal Rose',
         update: (age, dt) => rose.update(age, dt),
       });
     }
@@ -220,7 +220,7 @@ export function createCustomGiftStore(onChange) {
             label: spec.name.replace(/\.(glb|gltf)$/i, ''),
             update: (_age, dt) => { if (mixer && dt > 0) mixer.update(dt); },
           });
-        }, (err) => reject(err || new Error('GLB 加载失败')));
+        }, (err) => reject(err || new Error('Could not load the GLB model')));
       });
     }
 
@@ -264,7 +264,7 @@ export function createCustomGiftStore(onChange) {
       im.onerror = () => {
         URL.revokeObjectURL(url);
         const rose = createCrystalRose();
-        resolve({ g: rose.g, isRose: true, label: '香槟水晶永生玫瑰', update: (age, dt) => rose.update(age, dt) });
+        resolve({ g: rose.g, isRose: true, label: 'Champagne Crystal Rose', update: (age, dt) => rose.update(age, dt) });
       };
       im.src = url;
     });
