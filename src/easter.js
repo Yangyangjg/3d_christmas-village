@@ -277,7 +277,7 @@ export function buildEasterEggs(scene) {
     return { g, box, lidPivot, innerGlow, roseWrap, chute, dropLight };
   }
 
-  function dropFromSanta(origin, sleighDir, t, onLand, customPromise = null, durOverride = 3.15) {
+  function dropFromSanta(origin, sleighDir, t, onLand, customPromise = null, durOverride = 3.15, onOpen = null) {
     const p = makeParachuteLuxuryBox();
     p.g.position.copy(origin);
     root.add(p.g);
@@ -295,6 +295,7 @@ export function buildEasterEggs(scene) {
       dur: durOverride, // glides smoothly under parachute (34.10 -> 37.25s)
       hoverDur: 6.2,    // lands, pops hinged velvet lid open, lifts & showcases rose or custom 3D gift!
       onLand,
+      onOpen,
       landed: false,
       pos: origin.clone(),
     };
@@ -307,11 +308,11 @@ export function buildEasterEggs(scene) {
     if (customPromise) {
       Promise.resolve(customPromise).then(attachContent).catch(() => {
         const rose = createCrystalRose();
-        attachContent({ g: rose.g, isRose: true, label: '香槟水晶永生玫瑰', update: (age, dt) => rose.update(age, dt) });
+        attachContent({ g: rose.g, isRose: true, label: 'Champagne Crystal Rose', update: (age, dt) => rose.update(age, dt) });
       });
     } else {
       const rose = createCrystalRose();
-      attachContent({ g: rose.g, isRose: true, label: '香槟水晶永生玫瑰', update: (age, dt) => rose.update(age, dt) });
+      attachContent({ g: rose.g, isRose: true, label: 'Champagne Crystal Rose', update: (age, dt) => rose.update(age, dt) });
     }
     airdrops.push(item);
     return item;
@@ -554,6 +555,10 @@ export function buildEasterEggs(scene) {
         const riseK = smooth(0.0, 0.92, roseAge);
         const isRose = !a.content || a.content.isRose;
         a.roseWrap.visible = roseAge > 0.01 && !!a.content;
+        if (a.roseWrap.visible && a.onOpen) {
+          a.onOpen(a.content);
+          a.onOpen = null;
+        }
         a.roseWrap.position.set(0, mix(0.38, isRose ? 1.48 : 1.38, riseK) + Math.sin(roseAge * 2.2) * 0.05, 0.04);
         a.roseWrap.scale.setScalar(Math.max(0.001, mix(0.18, isRose ? 1.42 : 1.30, riseK) * vanish));
         a.roseWrap.rotation.x = isRose ? mix(0.12, 0.38, riseK) : 0.05;

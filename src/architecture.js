@@ -1000,7 +1000,7 @@ function stallAwning(kit, g, m) {
 }
 
 function buildStalls(scene, kit, m, led, pools) {
-  const specs = [[-11.4, 5.2, 0.72, '热红酒 · Cocoa'], [12.2, 2.4, -1.10, '姜饼屋 · Bakery'], [-10.8, -9.2, 0.55, '圣诞礼物 · Gifts']];
+  const specs = [[-11.4, 5.2, 0.72, 'Mulled Wine & Cocoa'], [12.2, 2.4, -1.10, 'Gingerbread Bakery'], [-10.8, -9.2, 0.55, 'Christmas Gifts']];
   return specs.map(([x, z, yaw, name], index) => {
     const g = kit.group(scene, x, 0, z, yaw);
     g.name = name;

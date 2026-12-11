@@ -1,5 +1,5 @@
 // Effects: idle star seed + intro leader spiral + burst ring, clickable fireworks, sparkle bursts,
-// shooting stars, Santa's sleigh fly-by, and rising glowing wish lanterns (许愿灯).
+// shooting stars, Santa's sleigh fly-by, and rising glowing wish lanterns .
 import * as THREE from 'three';
 import { I, ORB_Y, spiralPoint, leaderU, clamp, smooth, mulberry32, mix, GLSL_COMMON } from './util.js';
 import { buildSantaSleigh } from './santa.js';
@@ -100,7 +100,7 @@ export function buildFx(scene, textures) {
     for (let k = 0; k < 900; k++) { const th = rnd() * Math.PI * 2, v = 9.5 + rnd() * 3.5; emit(pos.x, pos.y, pos.z, Math.cos(th) * v, (rnd() - 0.5) * 0.6, Math.sin(th) * v, col.map((c) => c * 2.4), 1.1 + rnd() * 0.4, 0.21, 1); }
   }
 
-  // ---------------------------------------------------------------- glowing wish sky lanterns (许愿灯)
+  // ---------------------------------------------------------------- glowing wish sky lanterns
   const lanternGeo = new THREE.CylinderGeometry(0.18, 0.12, 0.34, 12, 1, false);
   const lanternMat = new THREE.ShaderMaterial({
     transparent: true, depthWrite: false,

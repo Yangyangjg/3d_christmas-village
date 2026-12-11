@@ -226,7 +226,7 @@ export function buildDeco(scene, textures) {
   const counts = [0, 0, 0, 0];
   function setTheme(th, k) {
     // Keep bauble[0] tinted cleanly so filigree crimson texture stays rich in warm theme and frost-tinted in ice theme
-    const c0 = th.name === '暖金冬夜' ? new THREE.Color(0xffffff) : new THREE.Color(th.baubles[0]).lerp(new THREE.Color(0xffffff), 0.35);
+    const c0 = th.name === 'Golden Glow' ? new THREE.Color(0xffffff) : new THREE.Color(th.baubles[0]).lerp(new THREE.Color(0xffffff), 0.35);
     mats[0].color.lerp(c0, k);
     for (let i = 1; i < 4; i++) mats[i].color.lerp(new THREE.Color(th.baubles[i]), k);
     orbU.uA.value.lerp(new THREE.Color(...th.spark), k); orbU.uB.value.lerp(new THREE.Color(...th.accent).multiplyScalar(0.85), k);

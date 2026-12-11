@@ -1,12 +1,12 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en-US">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>圣诞小镇 · Interactive 3D Christmas Village</title>
+<title>Christmas Village · Interactive 3D</title>
 <style>
   :root { --gold: #e8c27a; --ivory: #f6ead2; --rose: #f1b6c8; --glass: rgba(10, 12, 22, 0.58); --panel: rgba(12, 14, 24, 0.88); }
-  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; font-family: -apple-system, "PingFang SC", "Hiragino Sans GB", sans-serif; color: var(--ivory); user-select: none; }
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; font-family: system-ui, sans-serif; color: var(--ivory); user-select: none; }
   canvas#c { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
   canvas#dust { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
   .ui { position: absolute; pointer-events: none; transition: opacity 0.45s ease; }
@@ -32,6 +32,15 @@
     font-size: 12.5px; color: #fff6e4; letter-spacing: 0.03em; opacity: 0; pointer-events: none; z-index: 5;
     transition: opacity 0.3s ease, transform 0.3s ease; max-width: calc(100vw - 40px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   #toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  #giftWish { position: absolute; z-index: 3; inset: auto 0 88px; margin-inline: auto;
+    width: min(410px, calc(100% - 32px)); box-sizing: border-box; padding: 12px 42px 12px 15px;
+    background: var(--panel); color: var(--ivory); border: 1px solid rgba(232, 194, 122, 0.4);
+    border-radius: 16px; box-shadow: 0 8px 28px rgba(0,0,0,0.45); backdrop-filter: blur(12px); }
+  #giftWishTitle { display: block; color: var(--gold); font-size: 12px; overflow-wrap: anywhere; }
+  #giftWishText { margin: 4px 0 0; font: 17px / 1.4 Georgia, serif; }
+  #closeGiftWish { position: absolute; top: 6px; right: 6px; }
+  body.clean #giftWish, body.focus #giftWish, body.pure #giftWish { display: none; }
 
   /* Responsive glass dock */
   #bar { left: 50%; bottom: 20px; transform: translateX(-50%); display: flex; gap: 3px; padding: 6px 8px; border-radius: 22px;
@@ -61,10 +70,15 @@
 
   #focusBar { left: 50%; bottom: 24px; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; padding: 7px 14px; border-radius: 20px;
     background: var(--glass); backdrop-filter: blur(12px); border: 1px solid rgba(255, 220, 160, 0.16); opacity: 0; pointer-events: none; }
+  @media (max-width: 420px) {
+    #focusBar { gap: 5px; padding-inline: 8px; }
+  }
   #focusBar button { all: unset; cursor: pointer; padding: 5px 12px; border-radius: 12px; background: rgba(232, 194, 122, 0.22); color: #fff6e0; font-size: 12px; }
   #focusBar button:hover { background: rgba(232, 194, 122, 0.38); }
   body.focus #bar { opacity: 0; transform: translateX(-50%) translateY(20px); pointer-events: none; }
   body.focus #focusBar { opacity: 1; pointer-events: auto; }
+  body:not(.focus) #focusBar button, body.focus #bar button,
+  body.pre #bar button, body.clean #bar button { visibility: hidden; }
   body.hover-pick canvas#c { cursor: pointer; }
 
   #dropzone { position: absolute; inset: 20px; border: 2px dashed rgba(232, 194, 122, 0.8); border-radius: 24px;
@@ -134,76 +148,83 @@
 <body class="pre">
 <canvas id="c"></canvas>
 <canvas id="dust"></canvas>
-<div id="intro"><button id="go" type="button" title="点亮圣诞树">✦</button></div>
+<div id="intro"><button id="go" type="button" title="Light the Christmas tree">✦</button></div>
 <div id="topRight">
-  <button id="guideBtn" type="button" title="彩蛋图鉴与快捷键 (?)">✦ <b id="eggCount">0/10</b></button>
-  <button id="toggleUi" type="button" title="纯净景象 (V)">👁</button>
+  <button id="guideBtn" type="button" title="Hidden surprises and shortcuts (?)">✦ <b id="eggCount">0/10</b></button>
+  <button id="toggleUi" type="button" title="Hide controls (V)">👁</button>
 </div>
 <div id="toast" role="status" aria-live="polite"></div>
+<aside id="giftWish" aria-label="Santa’s gift" hidden>
+  <div role="status" aria-atomic="true">
+    <strong id="giftWishTitle"></strong>
+    <p id="giftWishText"></p>
+  </div>
+  <button type="button" class="dlg-close" id="closeGiftWish" aria-label="Close gift wish">✕</button>
+</aside>
 
 <div class="ui" id="bar">
-  <button type="button" data-act="galaxy" title="空格"><i>✨</i>星海</button>
-  <button type="button" data-act="heart" title="H"><i>♥</i>照片墙</button>
-  <button type="button" data-act="firework" title="F"><i>🎆</i>烟花</button>
-  <button type="button" data-act="lanterns" title="L"><i>🏮</i>许愿灯</button>
-  <button type="button" data-act="santa" title="S"><i>🛷</i>圣诞老人</button>
-  <button type="button" data-act="gift" title="定制空投 3D 礼物 (G)"><i>🎁</i>定制礼物<span class="badge" id="giftBadge"></span></button>
-  <button type="button" data-act="snow" title="B"><i>❄</i>大雪</button>
-  <button type="button" data-act="theme" title="T"><i>🎨</i><span id="themeName">暖金冬夜</span></button>
+  <button type="button" data-act="galaxy" title="Space"><i>✨</i>Stars</button>
+  <button type="button" data-act="heart" title="H"><i>♥</i>Photo Wall</button>
+  <button type="button" data-act="santa" title="S"><i>🛷</i>Santa</button>
+  <button type="button" data-act="gift" title="Santa’s Gift Studio (G)"><i>🎁</i>Gifts<span class="badge" id="giftBadge"></span></button>
+  <button type="button" data-act="firework" title="F"><i>🎆</i>Fireworks</button>
+  <button type="button" data-act="lanterns" title="L"><i>🏮</i>Lanterns</button>
+  <button type="button" data-act="snow" title="B"><i>❄</i>Snow</button>
+  <button type="button" data-act="theme" title="T"><i>🎨</i><span id="themeName">Golden Glow</span></button>
   <div class="sep"></div>
-  <button type="button" data-act="music" title="播放/暂停音乐 (M)" class="on"><i>🎵</i>音乐</button>
-  <button type="button" data-act="sfx" title="音效开关 (N)" class="on"><i>🔊</i>音效</button>
+  <button type="button" data-act="music" title="Play or pause music (M)" class="on"><i>🎵</i>Music</button>
+  <button type="button" data-act="sfx" title="Toggle sound effects (N)" class="on"><i>🔊</i>Sound</button>
   <div class="sep"></div>
-  <button type="button" data-act="upload" title="上传照片到照片墙 (U)"><i>📷</i>照片</button>
-  <button type="button" data-act="snap" title="保存高清截图 (P)"><i>📸</i>留念</button>
-  <button type="button" data-act="replay" title="重新点亮 (R)"><i>↻</i>重播</button>
+  <button type="button" data-act="upload" title="Add photos to the wall (U)"><i>📷</i>Photos</button>
+  <button type="button" data-act="snap" title="Save a high-res snapshot (P)"><i>📸</i>Snapshot</button>
+  <button type="button" data-act="replay" title="Replay the tree lighting (R)"><i>↻</i>Replay</button>
 </div>
 <div class="ui" id="focusBar">
-  <button type="button" id="prevCardBtn" title="上一张 (←)">◀</button>
-  <button type="button" id="flipBtn">↻ 翻面</button>
-  <button type="button" id="editBless">✎ 编辑照片与祝福</button>
-  <button type="button" id="nextCardBtn" title="下一张 (→)">▶</button>
-  <button type="button" id="closeFocusBtn" title="收起 (Esc)">✕</button>
+  <button type="button" id="prevCardBtn" title="Previous card (←)">◀</button>
+  <button type="button" id="flipBtn">↻ Flip</button>
+  <button type="button" id="editBless">✎ Edit</button>
+  <button type="button" id="nextCardBtn" title="Next card (→)">▶</button>
+  <button type="button" id="closeFocusBtn" title="Close card (Esc)">✕</button>
 </div>
-<div id="dropzone"><div>拖入 <b>.glb / .gltf</b> 3D 模型 → 加入圣诞老人空投礼物<br>拖入 <b>照片</b> → 挂上照片墙 · 拖入 <b>.mp3 / .m4a</b> → 切换配乐</div></div>
+<div id="dropzone"><div>Drop a <b>.glb or .gltf model</b> for Santa to deliver.<br>Drop <b>photos</b> to fill the photo wall or an <b>.mp3 or .m4a</b> to change the music.</div></div>
 <div id="fade"></div>
 
 <!-- Custom Santa 3D Gift Studio Dialog -->
 <dialog id="giftDialog" class="sheet" closedby="any" aria-labelledby="giftTitle">
   <div class="dlg-head">
-    <h1 id="giftTitle">🎁 定制圣诞老人空投礼物</h1>
-    <form method="dialog"><button type="submit" class="dlg-close" aria-label="关闭">✕</button></form>
+    <h1 id="giftTitle">🎁 Santa’s Gift Studio</h1>
+    <form method="dialog"><button type="submit" class="dlg-close" aria-label="Close">✕</button></form>
   </div>
   <div class="dlg-body">
     <div id="giftUploadZone" class="upload-box" tabindex="0">
-      <strong>点击上传或拖入自定义 3D 模型（.glb / .gltf）或图片</strong>
-      <span>每次点击空中圣诞老人都会按顺序空投下一件礼物；模型会自动居中缩放进丝绒礼盒并支持骨骼/自带动画</span>
+      <strong>Choose or drop a 3D model (.glb or .gltf) or a photo</strong>
+      <span>Tap Santa’s sleigh to send down the next gift. Models fit inside the velvet box and keep their built-in animations.</span>
     </div>
     <div class="row-actions">
-      <label class="check-line"><input type="checkbox" id="includeRoseToggle"> 轮播队列中也包含默认香槟水晶玫瑰</label>
+      <label class="check-line"><input type="checkbox" id="includeRoseToggle"> Include the crystal rose in the gift rotation</label>
       <div style="display:flex;gap:6px;">
-        <button type="button" class="btn-pill ghost" id="pickMusicBtn">🎵 换本地配乐</button>
-        <button type="button" class="btn-pill accent" id="testDropBtn">🪂 立刻空投预览</button>
+        <button type="button" class="btn-pill ghost" id="pickMusicBtn">🎵 Pick Music</button>
+        <button type="button" class="btn-pill accent" id="testDropBtn">🪂 Open Gift</button>
       </div>
     </div>
     <div id="giftQueueList" class="queue-list"></div>
 
     <details class="ai-guide">
-      <summary><span>✨ 没有 3D 模型？AI 一键生成 .glb 建模提示词指南</span><span>展开 ▾</span></summary>
+      <summary><span>✨ Make a 3D gift with AI</span><span>▾</span></summary>
       <div style="margin-top:8px;font-size:12px;color:rgba(246,234,210,0.78);">
-        推荐免费工具：<b>Tripo3D</b>（tripo3d.ai）、<b>Meshy</b>（meshy.ai）、<b>腾讯混元 3D</b> 或 <b>Hyper3D Rodin</b>。<br>
-        把下面任意一条提示词粘贴进去生成 3D 模型，然后点击导出 <b>GLB 格式</b>（建议 &lt;15MB），直接拖回本页即可！
+        Try <b>Tripo3D</b> (tripo3d.ai), <b>Meshy</b> (meshy.ai), <b>Tencent Hunyuan 3D</b>, or <b>Hyper3D Rodin</b>.<br>
+        Paste in a prompt, export your model as a <b>GLB</b> (ideally under 15 MB), then drop it here.
       </div>
       <div class="prompt-card">
-        <div class="prompt-top"><span>模板 1 · 高定珠宝 / 钻切香水瓶（最显贵）</span><button type="button" class="btn-pill ghost copy-prompt">复制</button></div>
+        <div class="prompt-top"><span>Faceted Crystal Perfume Bottle</span><button type="button" class="btn-pill ghost copy-prompt">Copy</button></div>
         <pre>Luxury haute-joaillerie faceted crystal perfume bottle, champagne-pink translucent glass with sharp diamond-cut facets, slim brushed 18K rose-gold ribbon collar and crystal crown cap, clean single centered object, studio PBR metallic-roughness materials, no pedestal, no background, high detail</pre>
       </div>
       <div class="prompt-card">
-        <div class="prompt-top"><span>模板 2 · 冰雪公主钻石迷你皇冠（Tiara）</span><button type="button" class="btn-pill ghost copy-prompt">复制</button></div>
+        <div class="prompt-top"><span>Miniature Diamond Tiara</span><button type="button" class="btn-pill ghost copy-prompt">Copy</button></div>
         <pre>Delicate Chaumet-style miniature platinum diamond tiara crown, ultra-slender silver filigree arches set with pear-cut ice diamonds and tiny pearls, high-jewelry luxury finish, clean standalone 3D asset centered at origin, no stand, no background</pre>
       </div>
       <div class="prompt-card">
-        <div class="prompt-top"><span>模板 3 · 治愈萌宠 / 专属盲盒手办（送人百搭）</span><button type="button" class="btn-pill ghost copy-prompt">复制</button></div>
+        <div class="prompt-top"><span>Porcelain Winter Cat</span><button type="button" class="btn-pill ghost copy-prompt">Copy</button></div>
         <pre>Adorable porcelain & crystal miniature winter cat wearing a burgundy velvet scarf and tiny gold bell, glossy ceramic glaze with rose-gold accents, Pixar stylized collectible figurine, clean closed mesh centered at origin, no base, no background</pre>
       </div>
     </details>
@@ -213,24 +234,24 @@
 <!-- Easter Egg Discovery Guide Dialog -->
 <dialog id="guideDialog" class="sheet" closedby="any" aria-labelledby="guideTitle">
   <div class="dlg-head">
-    <h1 id="guideTitle">✦ 圣诞小镇彩蛋图鉴（<span id="guideProgress">0/10</span>）</h1>
-    <form method="dialog"><button type="submit" class="dlg-close" aria-label="关闭">✕</button></form>
+    <h1 id="guideTitle">✦ Hidden Surprises (<span id="guideProgress">0/10</span>)</h1>
+    <form method="dialog"><button type="submit" class="dlg-close" aria-label="Close">✕</button></form>
   </div>
   <div class="dlg-body">
     <div id="eggGrid" class="egg-grid"></div>
     <div class="kbd-row">
-      <span><kbd>Space</kbd> 星海</span>
-      <span><kbd>H</kbd> 照片墙</span>
-      <span><kbd>F</kbd> 烟花</span>
-      <span><kbd>L</kbd> 许愿灯</span>
-      <span><kbd>S</kbd> 圣诞老人</span>
-      <span><kbd>G</kbd> 定制礼物</span>
-      <span><kbd>T</kbd> 换主题</span>
-      <span><kbd>B</kbd> 大雪</span>
-      <span><kbd>M</kbd>/<kbd>N</kbd> 音乐/音效</span>
-      <span><kbd>P</kbd> 截图</span>
-      <span><kbd>0</kbd> 复位视角</span>
-      <span><kbd>V</kbd> 纯净模式</span>
+      <span><kbd>Space</kbd> Stars</span>
+      <span><kbd>H</kbd> Photo Wall</span>
+      <span><kbd>F</kbd> Fireworks</span>
+      <span><kbd>L</kbd> Lanterns</span>
+      <span><kbd>S</kbd> Santa</span>
+      <span><kbd>G</kbd> Gifts</span>
+      <span><kbd>T</kbd> Theme</span>
+      <span><kbd>B</kbd> Snow</span>
+      <span><kbd>M</kbd>/<kbd>N</kbd> Music / Sound</span>
+      <span><kbd>P</kbd> Snapshot</span>
+      <span><kbd>0</kbd> Reset View</span>
+      <span><kbd>V</kbd> Hide Controls</span>
     </div>
   </div>
 </dialog>
@@ -238,31 +259,31 @@
 <!-- Card Photo & Blessing Editor Dialog -->
 <dialog id="cardDialog" class="sheet" closedby="any" aria-labelledby="cardDlgTitle">
   <div class="dlg-head">
-    <h1 id="cardDlgTitle">💌 编辑第 1 张卡片</h1>
-    <form method="dialog"><button type="submit" class="dlg-close" aria-label="关闭">✕</button></form>
+    <h1 id="cardDlgTitle">💌 Edit Card 1</h1>
+    <form method="dialog"><button type="submit" class="dlg-close" aria-label="Close">✕</button></form>
   </div>
   <div class="dlg-body">
     <div class="row-actions">
-      <button type="button" class="btn-pill" id="replaceCardPhotoBtn">📷 替换这张卡片的正面照片</button>
-      <button type="button" class="btn-pill ghost" id="resetCardBtn">↺ 恢复这张默认</button>
+      <button type="button" class="btn-pill" id="replaceCardPhotoBtn">📷 Change Photo</button>
+      <button type="button" class="btn-pill ghost" id="resetCardBtn">↺ Reset Card</button>
     </div>
     <div class="field">
-      <label for="cardPhotoCaption">拍立得正面下方小字（可选，换照片后生效）</label>
-      <input type="text" id="cardPhotoCaption" placeholder="例如：2026.12.25 · 平安夜">
+      <label for="cardPhotoCaption">Photo caption (optional, appears on your own photo)</label>
+      <input type="text" id="cardPhotoCaption" placeholder="e.g., Christmas Eve 2026">
     </div>
     <div class="field">
-      <label for="cardBlessInput">卡片背面祝福语（直接按回车换行，楷体排版）</label>
-      <textarea id="cardBlessInput" rows="4" autofocus placeholder="写下想对 Ta 说的话…"></textarea>
+      <label for="cardBlessInput">Wish on the back (press Enter for a new line)</label>
+      <textarea id="cardBlessInput" rows="4" autofocus placeholder="Write something for someone you love…"></textarea>
     </div>
     <div class="field">
-      <label for="cardSigInput">背面底部落款（留空则隐藏）</label>
-      <input type="text" id="cardSigInput" placeholder="例如：— 给你 · 2026">
+      <label for="cardSigInput">Signature (optional)</label>
+      <input type="text" id="cardSigInput" placeholder="e.g., With love, Alex">
     </div>
     <div class="row-actions">
-      <label class="check-line"><input type="checkbox" id="applyAllSig"> 同步此落款到全部卡片</label>
-      <button type="button" class="btn-pill accent" id="saveCardBtn">✦ 保存并翻面查看</button>
+      <label class="check-line"><input type="checkbox" id="applyAllSig"> Use this signature on every card</label>
+      <button type="button" class="btn-pill accent" id="saveCardBtn">✦ Save &amp; Flip</button>
     </div>
-    <div style="font-size:11.5px;color:rgba(246,234,210,0.6);">修改会自动保存在当前浏览器本地，刷新网页也不会丢失。</div>
+    <div style="font-size:11.5px;color:rgba(246,234,210,0.6);">Your photos and wishes stay in this browser, even after you reload.</div>
   </div>
 </dialog>
 

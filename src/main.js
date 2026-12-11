@@ -14,6 +14,7 @@ import { buildEnv, MOON_DIR } from './env.js';
 import { createLedSystem, buildArchitecture } from './architecture.js';
 import { buildProps } from './props.js';
 import { buildCards } from './cards.js';
+import { WISHES } from './wishes.js';
 import { buildFx } from './fx.js';
 import { buildEasterEggs } from './easter.js';
 import { createAudioSystem } from './audio.js';
@@ -131,6 +132,7 @@ const ndc = new THREE.Vector2();
 const cursor = { active: false, ndc: [0, 0], aspect: 1, dt: 0.016, lastMove: -10 };
 let lastInteract = 0;
 let directorMode = false;
+let nextGiftWish = 0;
 let camGlide = null; // optional smooth camera focus glide (cancels on pointer drag)
 
 // ---------------------------------------------------------------- toast & 10-egg discovery tracker
@@ -145,16 +147,16 @@ function showToast(msg, ms = 2700) {
 }
 
 const EGGS = [
-  { id: 'santa',     icon: '🪂', title: '圣诞老人空投礼盒', hint: '召唤并点击夜空中的圣诞老人雪橇（支持自定义上传 3D 礼物）' },
-  { id: 'gifts',     icon: '🎁', title: '树下盲盒惊喜',     hint: '点击圣诞树底部的任意礼物盒，开出 4 种立体小物' },
-  { id: 'ice',       icon: '❄️', title: '冰面霜花法阵',     hint: '点击圣诞树周围深蓝镜面溜冰场的任意位置' },
-  { id: 'moon',      icon: '🌙', title: '满月双晕流星雨',   hint: '点击夜空中高悬的那轮满月' },
-  { id: 'cathedral', icon: '🔔', title: '教堂钟声全镇共鸣', hint: '点击左侧哥特教堂钟楼，看金色声波扫亮木屋窗灯' },
-  { id: 'ferris',    icon: '🎡', title: '摩天轮彩虹跑马灯', hint: '点击右后方发光摩天轮，触发 16 轿厢追光加速' },
-  { id: 'castle',    icon: '🏰', title: '山顶城堡皇家烟花', hint: '点击右上角远处雪山之巅的童话城堡' },
-  { id: 'reindeer',  icon: '🦌', title: '发光驯鹿极光跃动', hint: '点击广场雪地上的 LED 发光驯鹿雕塑' },
-  { id: 'village',   icon: '🚂', title: '小镇活体道具互动', hint: '点击小火车、雪人、篝火盆、胡桃夹子、木马或集市摊位' },
-  { id: 'card',      icon: '💌', title: '贺卡翻面与手写祝福', hint: '点开树上或爱心照片墙的卡片，再次点击翻面并改祝福语' },
+  { id: 'santa',     icon: '🪂', title: 'Santa’s Gift Drop', hint: 'Call Santa, then tap his sleigh or tap Santa again to open a gift. Add your own gifts in the Gift Studio.' },
+  { id: 'gifts',     icon: '🎁', title: 'Presents Under the Tree',     hint: 'Tap a present under the tree to find one of four little treasures.' },
+  { id: 'ice',       icon: '❄️', title: 'Frost on the Rink',     hint: 'Tap the ice around the tree and watch a frost pattern bloom.' },
+  { id: 'moon',      icon: '🌙', title: 'Moonlit Meteor Shower',   hint: 'Tap the full moon to send shooting stars across the sky.' },
+  { id: 'cathedral', icon: '🔔', title: 'Church Bells', hint: 'Tap the church tower on the left and watch the bell light up the cottage windows.' },
+  { id: 'ferris',    icon: '🎡', title: 'Rainbow Ferris Wheel', hint: 'Tap the Ferris wheel in the distance to send rainbow lights chasing around all 16 cars.' },
+  { id: 'castle',    icon: '🏰', title: 'Castle Fireworks', hint: 'Tap the castle high on the snowy mountain for a fireworks show.' },
+  { id: 'reindeer',  icon: '🦌', title: 'Dancing Reindeer', hint: 'Tap the glowing reindeer in the square to see them leap.' },
+  { id: 'village',   icon: '🚂', title: 'Around the Village', hint: 'Tap the train, snowman, fire pit, nutcracker, carousel, or market stalls to see what happens.' },
+  { id: 'card',      icon: '💌', title: 'Christmas Cards', hint: 'Pick a card on the tree or photo wall. Flip it to read a wish, or edit it to write your own.' },
 ];
 const foundEggs = new Set();
 function renderGuide() {
@@ -173,7 +175,7 @@ function discover(id) {
   if (!item) return;
   foundEggs.add(id);
   renderGuide();
-  showToast(`✦ 发现彩蛋：${item.icon} ${item.title} (${foundEggs.size}/${EGGS.length})`);
+  showToast(`✦ Surprise found · ${item.icon} ${item.title} (${foundEggs.size}/${EGGS.length})`);
 }
 
 // ---------------------------------------------------------------- custom Santa 3D gift queue UI
@@ -188,18 +190,18 @@ function renderGiftQueue(state) {
   if (inc) inc.checked = state.includeDefaultRose;
   const list = $('giftQueueList'); if (!list) return;
   if (!state.items.length) {
-    list.innerHTML = `<div class="q-item"><div class="q-meta"><div class="q-name"><span class="tag">默认</span>香槟水晶永生玫瑰（内置精雕 3D）</div><div class="q-sub">上传你的 .glb / .gltf 模型或图片后，每次点圣诞老人都会按顺序空投它们</div></div><div class="q-btns"><button type="button" class="btn-pill" data-preview="__rose__">试投</button></div></div>`;
+    list.innerHTML = `<div class="q-item"><div class="q-meta"><div class="q-name"><span class="tag">Default</span>Champagne Crystal Rose</div><div class="q-sub">Add a 3D model or photo and Santa will deliver your gifts in order.</div></div><div class="q-btns"><button type="button" class="btn-pill" data-preview="__rose__">Try Drop</button></div></div>`;
     return;
   }
   list.innerHTML = state.items.map((it, idx) => `
     <div class="q-item">
       <div class="q-meta">
-        <div class="q-name"><span class="tag">#${idx + 1} · ${it.kind === 'glb' ? '3D GLB' : '图片'}</span>${it.name.replace(/[<>&"]/g, '')}</div>
-        <div class="q-sub">${formatBytes(it.size)} · 将在丝绒礼盒开盖时自动居中缩放展示</div>
+        <div class="q-name"><span class="tag">#${idx + 1} · ${it.kind === 'glb' ? '3D GLB' : 'Photo'}</span>${it.name.replace(/[<>&"]/g, '')}</div>
+        <div class="q-sub">${formatBytes(it.size)} · Sized to fit inside the velvet gift box</div>
       </div>
       <div class="q-btns">
-        <button type="button" class="btn-pill" data-preview="${it.id}">试投</button>
-        <button type="button" class="btn-pill ghost" data-del="${it.id}">删除</button>
+        <button type="button" class="btn-pill" data-preview="${it.id}">Try Drop</button>
+        <button type="button" class="btn-pill ghost" data-del="${it.id}">Remove</button>
       </div>
     </div>`).join('');
 }
@@ -231,7 +233,7 @@ function cameraAzimuth() { return Math.atan2(camera.position.x - controls.target
 const CASTLE_PAL = [[1.0, 0.84, 0.42], [0.80, 0.54, 1.0], [1.0, 0.45, 0.65], [0.68, 0.90, 1.0]];
 const actions = {
   light() { if (S.intro < 0) { S.intro = 0; document.body.classList.remove('pre'); audio.cue.light(); syncButtons(); } },
-  replay() { camGlide = null; S.intro = 0; S.galT = 0; S.heartT = 0; S.gal = 0; S.heart = 0; focused = null; document.body.classList.remove('focus', 'pre'); audio.restartMusic(); audio.cue.light(); syncButtons(); },
+  replay() { $('giftWish').hidden = true; camGlide = null; S.intro = 0; S.galT = 0; S.heartT = 0; S.gal = 0; S.heart = 0; focused = null; document.body.classList.remove('focus', 'pre'); audio.restartMusic(); audio.cue.light(); syncButtons(); },
   galaxy() { if (S.intro < I.full) return; S.heartT = 0; S.galT = S.galT > 0.5 ? 0 : 1; if (S.galT) { S.viewRot = -cameraAzimuth(); fx.ring(new THREE.Vector3(0, 6.4, 0), cur.spark); } else fx.sparkle(new THREE.Vector3(0, 6.0, 0), cur.spark, 220, 4.5); audio.cue.morph(); syncButtons(); },
   heart() { if (S.intro < I.full) return; S.heartT = S.heartT > 0.5 ? 0 : 1; if (S.heartT) { S.viewRot = -cameraAzimuth(); S.galT = 0; } audio.cue.morph(); syncButtons(); },
   firework(x, y) {
@@ -248,7 +250,7 @@ const actions = {
     // If Santa is already flying when user clicks 🛷 again interactively, immediately drop a gift too!
     if (!directorMode && fx.santaSleigh.root.visible) { actions.santaDrop(); return; }
     fx.santa(S.time, dur); S.ledBoost = 0.8; audio.cue.santa();
-    if (!PURE && !directorMode) showToast('🛷 圣诞老人来了！点击雪橇（或再点一次 🛷）即可空投礼盒');
+    if (!PURE && !directorMode) showToast('🛷 Tap Santa again for a gift.');
   },
   santaDrop(specificId = null, autoFocus = false) {
     let origin, dir;
@@ -274,8 +276,12 @@ const actions = {
       fx.ring(landPos, cur.spark);
       fx.sparkle(landPos, [1, 0.9, 0.7], 210, 4.2);
       audio.cue.santaLand();
-      if (!PURE && !directorMode && spec) showToast(`🎁 礼盒开启：${spec.name.replace(/\.(glb|gltf|png|jpe?g|webp)$/i, '')}`);
-    }, contentPromise, dropDur);
+    }, contentPromise, dropDur, PURE || directorMode ? null : (content) => {
+      $('giftWish').hidden = false;
+      $('giftWishTitle').textContent = content.label;
+      $('giftWishText').textContent = WISHES[nextGiftWish];
+      nextGiftWish = (nextGiftWish + 1) % WISHES.length;
+    });
     if (autoFocus && !directorMode && drop) {
       if (S.intro < 0) { actions.light(); S.intro = 12; }
       S.galT = 0; S.heartT = 0; syncButtons();
@@ -299,8 +305,8 @@ const actions = {
       const a = document.createElement('a');
       a.href = url; a.download = `christmas-village-${Date.now()}.png`; a.click();
       audio.cue.cardFocus();
-      showToast('📸 已保存当前高清画面为 PNG 壁纸');
-    } catch { showToast('截图失败，请重试'); }
+      showToast('📸 Saved a high-res PNG snapshot.');
+    } catch { showToast('Couldn’t save the snapshot. Try again.'); }
   },
   openGift(gift, kindOverride) {
     if (!gift) return;
@@ -382,7 +388,7 @@ const actions = {
   openCardEditor() {
     if (!focused) return;
     const dlg = $('cardDialog'); if (!dlg) return;
-    if ($('cardDlgTitle')) $('cardDlgTitle').textContent = `💌 编辑第 ${focused.i + 1} 张卡片`;
+    if ($('cardDlgTitle')) $('cardDlgTitle').textContent = `💌 Edit Card ${focused.i + 1}`;
     if ($('cardBlessInput')) $('cardBlessInput').value = focused.blessing || '';
     if ($('cardSigInput')) $('cardSigInput').value = focused.signature ?? '';
     if ($('cardPhotoCaption')) $('cardPhotoCaption').value = focused.photoCaption || '';
@@ -393,6 +399,7 @@ const actions = {
   unfocus() { focused = null; document.body.classList.remove('focus'); },
   orbPulse() { tree.triggerPulse(); fx.sparkle(deco.orbGroup.position, cur.spark, 240, 4.5); fx.sparkle(deco.orbGroup.position, cur.accent, 140, 3.8); S.ledBoost = 1.0; audio.cue.orb(); },
 };
+$('closeGiftWish')?.addEventListener('click', () => { $('giftWish').hidden = true; });
 $('go')?.addEventListener('click', () => actions.light());
 $('toggleUi')?.addEventListener('click', () => actions.toggleUi());
 $('guideBtn')?.addEventListener('click', () => actions.guide());
@@ -410,7 +417,7 @@ $('singleCardFile')?.addEventListener('change', (e) => {
     const cap = $('cardPhotoCaption')?.value || '';
     cardsSys.setCardPhoto(focused, im, cap, true);
     focused.flipped = false;
-    showToast(`📷 已更新第 ${focused.i + 1} 张卡片正面照片（已本地保存）`);
+    showToast(`📷 Photo saved on card ${focused.i + 1}.`);
   };
   im.src = URL.createObjectURL(f);
 });
@@ -429,7 +436,7 @@ $('saveCardBtn')?.addEventListener('click', () => {
   focused.flipped = true;
   discover('card');
   $('cardDialog')?.close();
-  showToast(`✦ 第 ${focused.i + 1} 张卡片已保存（刷新不丢失）`);
+  showToast(`✦ Card ${focused.i + 1} saved in this browser.`);
 });
 $('resetCardBtn')?.addEventListener('click', () => {
   if (!focused) return;
@@ -437,7 +444,7 @@ $('resetCardBtn')?.addEventListener('click', () => {
   if ($('cardBlessInput')) $('cardBlessInput').value = focused.blessing || '';
   if ($('cardSigInput')) $('cardSigInput').value = focused.signature || '';
   if ($('cardPhotoCaption')) $('cardPhotoCaption').value = '';
-  showToast(`已恢复第 ${focused.i + 1} 张卡片默认图文`);
+  showToast(`Card ${focused.i + 1} restored.`);
 });
 $('bar')?.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; const a = b.dataset.act; if (a === 'firework') actions.volley(); else if (actions[a]) actions[a](); lastInteract = S.time; });
 
@@ -451,13 +458,13 @@ $('giftQueueList')?.addEventListener('click', (e) => {
   const prev = e.target.closest('[data-preview]');
   if (prev) { $('giftDialog')?.close(); actions.santaDrop(prev.dataset.preview, true); return; }
   const del = e.target.closest('[data-del]');
-  if (del) { customGifts.remove(del.dataset.del); showToast('已从空投队列移除该礼物'); }
+  if (del) { customGifts.remove(del.dataset.del); showToast('Gift removed from Santa’s list.'); }
 });
 document.querySelectorAll('.copy-prompt').forEach((btn) => {
   btn.addEventListener('click', () => {
     const pre = btn.closest('.prompt-card')?.querySelector('pre');
     if (!pre) return;
-    navigator.clipboard?.writeText(pre.textContent).then(() => showToast('已复制 AI 3D 建模提示词，可粘贴到 Tripo3D / Meshy / 混元 3D'));
+    navigator.clipboard?.writeText(pre.textContent).then(() => showToast('Prompt copied. Paste it into your 3D modeling tool.'));
   });
 });
 
@@ -478,14 +485,14 @@ async function handleImageFiles(fileList) {
   cardsSys.addPhotos(imgs);
   if (S.intro < 0) { actions.light(); S.intro = 12; }
   if (S.intro >= I.full && S.heartT < 0.5) actions.heart();
-  showToast(`📷 已将 ${imgs.length} 张照片挂上圣诞树与爱心照片墙`);
+  showToast('📷 Photos added to the tree and photo wall.');
 }
 async function handleGiftFiles(fileList) {
   try {
     const added = await customGifts.addFiles(fileList);
-    if (added.length) showToast(`🎁 已加入 ${added.length} 件圣诞老人空投礼物（每次点圣诞老人依次掉落）`);
+    if (added.length) showToast('🎁 Added to Santa’s gift list.');
   } catch (err) {
-    showToast(`⚠️ 模型读取失败：请确认导出为标准 .glb / .gltf 格式`);
+    showToast('⚠️ Couldn’t read the model. Try a .glb or .gltf file.');
     console.error(err);
   }
 }
@@ -493,7 +500,7 @@ function handleMusicFile(file) {
   if (!file) return;
   const name = audio.setCustomMusic(file);
   syncButtons();
-  if (name) showToast(`🎵 已切换背景配乐：${name}`);
+  if (name) showToast(`🎵 Now playing · ${name}`);
 }
 async function handleSmartDrop(fileList) {
   const files = [...fileList];
